@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合规雷达 ComplianceRadar - 具身智能机器人合规导航助手</title>
+<meta name="description" content="一键生成机器人合规报告，覆盖国标、地方条例、风险评估与行动指南">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0a;--card:#1a1a2e;--card-hover:#222244;
+  --primary:#1a73e8;--primary-light:#4a9af5;
+  --text:#e8e8e8;--text-secondary:#999;--text-dim:#666;
+  --border:#2a2a3e;--success:#34a853;--warning:#fbbc04;--danger:#ea4335;
+  --radius:12px;--shadow:0 4px 24px rgba(26,115,232,0.08);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+a{color:var(--primary-light);text-decoration:none}
+.container{max-width:960px;margin:0 auto;padding:0 20px}
+
+/* Header */
+header{position:sticky;top:0;z-index:100;background:rgba(10,10,10,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:960px;margin:0 auto;padding:0 20px}
+.logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:var(--text)}
+.logo span.icon{font-size:24px}
+nav{display:flex;gap:8px}
+nav a{padding:8px 16px;border-radius:8px;font-size:14px;color:var(--text-secondary);transition:all .2s}
+nav a:hover,nav a.active{color:var(--text);background:var(--card)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:10px;font-size:16px;font-weight:600;border:none;cursor:pointer;transition:all .25s}
+.btn-primary{background:linear-gradient(135deg,var(--primary),#4285f4);color:#fff;box-shadow:0 4px 16px rgba(26,115,232,0.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(26,115,232,0.45)}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--card-hover)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.btn-sm{padding:8px 18px;font-size:14px}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;transition:all .25s}
+.card:hover{border-color:rgba(26,115,232,0.3)}
+
+/* Page sections */
+.page{display:none;padding:40px 0 80px}
+.page.active{display:block}
+
+/* Home page */
+.hero{text-align:center;padding:80px 0 40px}
+.hero-icon{font-size:72px;margin-bottom:20px;display:block}
+.hero h1{font-size:clamp(36px,6vw,56px);font-weight:800;background:linear-gradient(135deg,#fff 30%,var(--primary-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.hero .subtitle{font-size:clamp(18px,3vw,24px);color:var(--primary-light);font-weight:300;letter-spacing:2px;margin-bottom:24px}
+.hero .desc{font-size:17px;color:var(--text-secondary);max-width:560px;margin:0 auto 36px}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:60px}
+.feature-card{text-align:center;padding:32px 20px}
+.feature-card .icon{font-size:40px;margin-bottom:16px;display:block}
+.feature-card h3{font-size:18px;margin-bottom:8px}
+.feature-card p{font-size:14px;color:var(--text-secondary)}
+.types-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:48px}
+.type-card{padding:20px;text-align:center}
+.type-card .icon{font-size:36px;margin-bottom:10px;display:block}
+.type-card h4{font-size:15px;margin-bottom:4px}
+.type-card p{font-size:12px;color:var(--text-dim)}
+
+/* Wizard */
+.wizard-header{text-align:center;margin-bottom:36px}
+.wizard-header h2{font-size:28px;margin-bottom:8px}
+.wizard-header p{color:var(--text-secondary)}
+.steps-indicator{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:40px}
+.step-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;background:var(--card);border:2px solid var(--border);color:var(--text-dim);transition:all .3s}
+.step-dot.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.step-dot.done{background:var(--success);border-color:var(--success);color:#fff}
+.step-line{width:60px;height:2px;background:var(--border);transition:background .3s}
+.step-line.done{background:var(--success)}
+.step-label{font-size:11px;color:var(--text-dim);margin-top:6px;text-align:center}
+.step-item{display:flex;flex-direction:column;align-items:center}
+.step-item.active .step-label{color:var(--primary-light)}
+
+.option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;max-width:640px;margin:0 auto}
+.option-card{cursor:pointer;padding:18px 20px;display:flex;align-items:flex-start;gap:14px}
+.option-card:hover{border-color:var(--primary);background:var(--card-hover)}
+.option-card.selected{border-color:var(--primary);background:rgba(26,115,232,0.1);box-shadow:0 0 0 1px var(--primary)}
+.option-card .icon{font-size:32px;flex-shrink:0}
+.option-card h4{font-size:15px;margin-bottom:2px}
+.option-card p{font-size:12px;color:var(--text-dim)}
+.option-card .check{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.option-card.selected .check{background:var(--primary);border-color:var(--primary);color:#fff;font-size:12px}
+
+.form-group{max-width:480px;margin:0 auto}
+.form-question{margin-bottom:24px}
+.form-question h4{font-size:16px;margin-bottom:12px;color:var(--text)}
+.form-question p.hint{font-size:13px;color:var(--text-dim);margin-bottom:10px}
+.radio-group{display:flex;gap:12px}
+.radio-btn{flex:1;padding:14px;text-align:center;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;font-size:14px}
+.radio-btn:hover{border-color:var(--primary)}
+.radio-btn.selected{border-color:var(--primary);background:rgba(26,115,232,0.1);color:var(--primary-light)}
+
+.wizard-nav{display:flex;justify-content:space-between;max-width:480px;margin:36px auto 0}
+.progress-track{max-width:480px;margin:24px auto 0;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-light));transition:width .4s ease}
+
+/* Report */
+.report-header{padding:28px;margin-bottom:28px;background:linear-gradient(135deg,rgba(26,115,232,0.12),rgba(66,133,244,0.06));border:1px solid rgba(26,115,232,0.2)}
+.report-header h2{font-size:24px;margin-bottom:6px}
+.report-header .meta{font-size:13px;color:var(--text-dim);margin-bottom:14px}
+.report-meta{display:flex;flex-wrap:wrap;gap:20px;font-size:14px}
+.report-meta span.label{color:var(--text-dim)}
+.report-meta span.value{color:#fff;font-weight:500}
+.report-actions{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+.section{margin-bottom:32px}
+.section-title{font-size:20px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.section-title .icon{font-size:24px}
+
+/* Standards table */
+.standards-group{margin-bottom:20px}
+.standards-group h4{font-size:14px;color:var(--text-dim);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+.standard-item{padding:14px 18px;margin-bottom:8px;border-left:3px solid var(--primary)}
+.standard-item .std-header{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.standard-item .std-number{font-weight:700;color:var(--primary-light);font-size:14px}
+.standard-item .std-name{font-size:14px;color:var(--text)}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid}
+.tag-must{background:rgba(234,67,53,0.12);color:#ea4335;border-color:rgba(234,67,53,0.3)}
+.tag-should{background:rgba(251,188,4,0.12);color:#fbbc04;border-color:rgba(251,188,4,0.3)}
+.tag-optional{background:rgba(52,168,83,0.12);color:#34a853;border-color:rgba(52,168,83,0.3)}
+.tag-reference{background:rgba(100,100,120,0.12);color:#888;border-color:rgba(100,100,120,0.3)}
+.tag-implemented{background:rgba(52,168,83,0.12);color:#34a853;border-color:rgba(52,168,83,0.3)}
+.tag-drafting{background:rgba(251,188,4,0.12);color:#fbbc04;border-color:rgba(251,188,4,0.3)}
+.tag-planning{background:rgba(100,100,120,0.12);color:#888;border-color:rgba(100,100,120,0.3)}
+.std-reqs{margin-top:8px;padding-left:4px}
+.std-reqs li{font-size:13px;color:var(--text-secondary);margin-bottom:4px;list-style:none;padding-left:16px;position:relative}
+.std-reqs li::before{content:"›";position:absolute;left:0;color:var(--primary-light)}
+
+/* Risk */
+.risk-card{padding:24px}
+.risk-level{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.risk-badge{padding:6px 18px;border-radius:20px;font-weight:700;font-size:15px}
+.risk-high{background:rgba(234,67,53,0.15);color:#ea4335;border:1px solid rgba(234,67,53,0.3)}
+.risk-medium{background:rgba(251,188,4,0.15);color:#fbbc04;border:1px solid rgba(251,188,4,0.3)}
+.risk-extreme{background:rgba(234,67,53,0.25);color:#ff6659;border:1px solid rgba(234,67,53,0.4)}
+.risk-tags{display:flex;flex-wrap:wrap;gap:8px}
+.risk-tag{padding:6px 14px;background:rgba(234,67,53,0.08);border:1px solid rgba(234,67,53,0.2);border-radius:20px;font-size:13px;color:#ea4335}
+
+/* Actions */
+.action-item{display:flex;gap:16px;padding:16px;margin-bottom:10px;border-left:3px solid var(--primary)}
+.action-priority{width:32px;height:32px;border-radius:50%;background:rgba(26,115,232,0.15);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--primary-light);flex-shrink:0}
+.action-item h4{font-size:14px;margin-bottom:4px}
+.action-item p{font-size:13px;color:var(--text-secondary)}
+
+/* Disclaimer */
+.disclaimer{padding:20px 24px;border:1px solid rgba(251,188,4,0.2);background:rgba(251,188,4,0.04);border-radius:var(--radius);margin-top:32px}
+.disclaimer h4{color:var(--warning);font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.disclaimer p{font-size:13px;color:var(--text-dim);line-height:1.7}
+
+/* Footer */
+footer{border-top:1px solid var(--border);padding:24px 0;text-align:center;color:var(--text-dim);font-size:13px}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .4s ease forwards}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.loading-pulse{animation:pulse 1.5s ease-in-out infinite}
+
+/* Print */
+@media print{
+  body{background:#fff;color:#222}
+  header,.no-print,footer{display:none!important}
+  .card,.report-header,.risk-card,.action-item,.standard-item,.disclaimer{border-color:#ddd;background:#fff}
+  .tag{border-color:#999!important;color:#333!important;background:#f0f0f0!important}
+  .risk-tag{color:#c00!important;background:#fee!important;border-color:#fcc!important}
+  .action-priority{background:#e8f0fe;color:var(--primary)}
+  .standard-item .std-number{color:#1a73e8}
+  *{color-adjust:exact;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* Mobile */
+@media(max-width:600px){
+  .hero{padding:48px 0 24px}
+  .hero-icon{font-size:52px}
+  .option-grid{grid-template-columns:1fr}
+  .radio-group{flex-direction:column}
+  .report-actions{flex-direction:column}
+  .report-meta{flex-direction:column;gap:8px}
+  .features{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="icon">📡</span>
+      <span>合规雷达</span>
+    </div>
+    <nav>
+      <a href="#" onclick="showPage('home')" class="active" id="nav-home">首页</a>
+      <a href="#" onclick="showPage('about')" id="nav-about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ========== 首页 ========== -->
+<div id="page-home" class="page active">
+  <div class="container">
+    <div class="hero">
+      <span class="hero-icon">📡</span>
+      <h1>合规雷达</h1>
+      <p class="subtitle">ComplianceRadar</p>
+      <p class="desc">具身智能机器人合规导航助手 —— 输入产品信息，一键匹配国家法规、行业标准与地方条例，生成合规报告与行动指南。</p>
+      <button class="btn btn-primary" onclick="showPage('wizard')">🚀 开始检测</button>
+    </div>
+
+    <div class="features">
+      <div class="card feature-card">
+        <span class="icon">🎯</span>
+        <h3>精准匹配</h3>
+        <p>根据机器人类型与应用场景，自动匹配适用的国标、行标与地方法规</p>
+      </div>
+      <div class="card feature-card">
+        <span class="icon">⚠️</span>
+        <h3>风险评估</h3>
+        <p>基于风险矩阵模型分析潜在安全风险，量化风险等级</p>
+      </div>
+      <div class="card feature-card">
+        <span class="icon">📋</span>
+        <h3>行动指南</h3>
+        <p>按优先级输出合规清单与下一步建议，清晰指引合规路径</p>
+      </div>
+    </div>
+
+    <div class="types-grid">
+      <div class="card type-card"><span class="icon">🤖</span><h4>人形机器人</h4><p>1.2-2.2m 类人结构</p></div>
+      <div class="card type-card"><span class="icon">🦾</span><h4>服务机器人</h4><p>家庭 / 公共 / 特种</p></div>
+      <div class="card type-card"><span class="icon">🏭</span><h4>工业机器人</h4><p>机械臂 / 协作机器人</p></div>
+      <div class="card type-card"><span class="icon">🛡️</span><h4>特种机器人</h4><p>矿山 / 应急 / 电力</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 向导页 ========== -->
+<div id="page-wizard" class="page">
+  <div class="container">
+    <div class="wizard-header">
+      <h2>合规检测向导</h2>
+      <p>填写以下信息，获取专属合规报告</p>
+    </div>
+
+    <div class="steps-indicator">
+      <div class="step-item" id="si-1">
+        <div class="step-dot active" id="sd-1">1</div>
+        <div class="step-label">选择机器人</div>
+      </div>
+      <div class="step-line" id="sl-1"></div>
+      <div class="step-item" id="si-2">
+        <div class="step-dot" id="sd-2">2</div>
+        <div class="step-label">选择场景</div>
+      </div>
+      <div class="step-line" id="sl-2"></div>
+      <div class="step-item" id="si-3">
+        <div class="step-dot" id="sd-3">3</div>
+        <div class="step-label">补充信息</div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="step-1" class="wizard-step fade-in">
+      <div class="option-grid" id="robot-type-grid"></div>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="step-2" class="wizard-step" style="display:none">
+      <div class="option-grid" id="scenario-grid"></div>
+    </div>
+
+    <!-- Step 3 -->
+    <div id="step-3" class="wizard-step" style="display:none">
+      <div class="form-group">
+        <div class="form-question">
+          <h4>是否涉及人机协作？</h4>
+          <p class="hint">机器人与人类在同一工作空间内协同作业</p>
+          <div class="radio-group">
+            <div class="radio-btn" onclick="setRadio('collab',true,this)">是</div>
+            <div class="radio-btn selected" onclick="setRadio('collab',false,this)">否</div>
+          </div>
+        </div>
+        <div class="form-question">
+          <h4>是否采集个人信息？</h4>
+          <p class="hint">如人脸识别、语音采集、位置追踪等</p>
+          <div class="radio-group">
+            <div class="radio-btn" onclick="setRadio('personalInfo',true,this)">是</div>
+            <div class="radio-btn selected" onclick="setRadio('personalInfo',false,this)">否</div>
+          </div>
+        </div>
+        <div class="form-question">
+          <h4>目标市场</h4>
+          <div class="radio-group">
+            <div class="radio-btn selected" onclick="setRadio('market','domestic',this)">仅国内</div>
+            <div class="radio-btn" onclick="setRadio('market','export',this)">含出口</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wizard-nav">
+      <button class="btn btn-secondary" id="btn-back" onclick="prevStep()" disabled>← 上一步</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextStep()" disabled>下一步 →</button>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:33%"></div></div>
+  </div>
+</div>
+
+<!-- ========== 报告页 ========== -->
+<div id="page-report" class="page">
+  <div class="container" id="report-content"></div>
+</div>
+
+<!-- ========== 关于页 ========== -->
+<div id="page-about" class="page">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:48px">
+      <span style="font-size:56px">📡</span>
+      <h1 style="font-size:32px;margin:12px 0 4px">关于合规雷达</h1>
+      <p style="color:var(--primary-light);font-size:18px">ComplianceRadar</p>
+    </div>
+    <div class="card" style="padding:32px;margin-bottom:24px">
+      <h2 style="margin-bottom:16px">🎯 产品介绍</h2>
+      <p style="color:var(--text-secondary);margin-bottom:12px">合规雷达是专业的具身智能机器人合规导航助手，帮助机器人企业快速了解适用的法规标准，评估产品合规风险，并获得针对性的改进建议。</p>
+      <p style="color:var(--text-secondary)">平台覆盖人形机器人、服务机器人、工业机器人和特种机器人，结合国家标准、行业标准、地方条例等多维度数据，为用户提供全面的合规指引。</p>
+    </div>
+    <div class="card" style="padding:32px;margin-bottom:24px">
+      <h2 style="margin-bottom:16px">📚 数据来源</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+        <div style="padding:16px;background:rgba(26,115,232,0.08);border:1px solid rgba(26,115,232,0.15);border-radius:8px">
+          <h4 style="margin-bottom:6px">国家标准</h4>
+          <p style="font-size:13px;color:var(--text-dim)">GB/T 系列机器人安全、信息安全、智能化评价等标准</p>
+        </div>
+        <div style="padding:16px;background:rgba(52,168,83,0.08);border:1px solid rgba(52,168,83,0.15);border-radius:8px">
+          <h4 style="margin-bottom:6px">行业标准</h4>
+          <p style="font-size:13px;color:var(--text-dim)">YD/T 通信行业标准、团体标准等专项标准</p>
+        </div>
+        <div style="padding:16px;background:rgba(156,39,176,0.08);border:1px solid rgba(156,39,176,0.15);border-radius:8px">
+          <h4 style="margin-bottom:6px">地方条例</h4>
+          <p style="font-size:13px;color:var(--text-dim)">杭州市具身智能机器人产业发展条例等</p>
+        </div>
+      </div>
+    </div>
+    <div class="disclaimer" style="margin-bottom:32px">
+      <h4>⚠️ 免责声明</h4>
+      <p>本平台提供的合规信息和建议仅供参考，不构成法律意见。法规标准可能随时更新，请以最新官方版本为准，并咨询专业律师或合规顾问。</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    <p>© 2026 合规雷达 ComplianceRadar · 具身智能机器人合规导航助手</p>
+  </div>
+</footer>
+
+<script>
+// ===== 知识库数据 =====
+const KB = {
+  robotTypes: [
+    {id:"humanoid",name:"人形机器人",icon:"🤖",desc:"高度1.2-2.2米，具备类人结构，可自主移动"},
+    {id:"service",name:"服务机器人",icon:"🦾",desc:"家庭/公共/特种服务机器人"},
+    {id:"industrial",name:"工业机器人",icon:"🏭",desc:"机械臂、协作机器人"},
+    {id:"special",name:"特种机器人",icon:"🛡️",desc:"矿山/应急/电力巡检"}
+  ],
+  scenarios: [
+    {id:"industrial_mfg",name:"工业制造",icon:"🏭",risk:"高",types:["humanoid","industrial"]},
+    {id:"home_service",name:"家庭服务",icon:"🏠",risk:"中",types:["humanoid","service"]},
+    {id:"medical_care",name:"医疗康养",icon:"🏥",risk:"高",types:["humanoid","service"]},
+    {id:"public_service",name:"公共服务",icon:"🏢",risk:"中",types:["humanoid","service"]},
+    {id:"emergency_rescue",name:"应急救援",icon:"🚒",risk:"极高",types:["special","humanoid"]},
+    {id:"power_inspection",name:"电力巡检",icon:"⚡",risk:"极高",types:["special","humanoid"]}
+  ],
+  standards: [
+    {id:"s1",number:"GB/T 42350-2026",name:"服务机器人安全要求",status:"已发布",level:"必须",types:["service","humanoid"],reqs:["运动部件防护：协作型需功率/力限制或安全速度监控","稳定性：最大坡度10°、125%额定负载下不倾倒","电气安全：SELV/PELV供电，不超过60V DC","急停功能：红色操作件黄色背景，需手动复位","功能安全：PL d/e（家庭/公共），PL c/d（受限工业）","电磁兼容：家庭GB/T 17799.3，工业GB/T 17799.2"]},
+    {id:"s2",number:"GB/T 47245-2026",name:"机器人智能控制系统总体架构",status:"已发布",level:"必须",types:["humanoid","industrial","service"],reqs:["统一'智、算、网、存、控'五层架构","核心部件即插即用","跨厂商软硬件适配"]},
+    {id:"s3",number:"GB/T 39404-2026",name:"工业机器人控制单元信息安全",status:"已发布",level:"必须",types:["industrial"],reqs:["通信完整性保护（基于密码技术）","信息保密性与加密协议","审计存储容量与保护","拒绝服务防护","数据备份要求"]},
+    {id:"s4",number:"YD/T 6770-2026",name:"具身智能基准测试方法",status:"已实施",level:"建议",types:["humanoid","service","industrial","special"],reqs:["3D仿真+真实场景验证","原子技能→基础任务→长线程任务三层测试","五大核心指标：成功率、效率、干预率、扰动衰减率、能耗"]},
+    {id:"s5",number:"团体标准",name:"人形机器人全生命周期管理规范",status:"已发布",level:"建议",types:["humanoid"],reqs:["29位唯一身份编码","生产/流通/维护/回收全链条管理","编码唯一性与不可更改性","跨企业身份互认"]},
+    {id:"s6",number:"GB/T 39667-2020",name:"机器人系统安全规范",status:"已实施",level:"必须",types:["humanoid","industrial","service"],reqs:["材料强度≥屈服强度80%","过载保护：120%额定负载触发限位","防跌落：45度倾斜自动制动","运动精度：重复定位误差≤0.05mm","急停响应时间<5ms"]},
+    {id:"s7",number:"GB/T 39583",name:"机器人信息安全通用技术要求",status:"已实施",level:"必须",types:["humanoid","service","industrial"],reqs:["数据加密与传输安全","访问控制与身份认证","安全审计与日志记录"]},
+    {id:"s8",number:"国标立项",name:"人形机器人安全要求 第1部分：通用安全",status:"制定中",level:"必须",types:["humanoid"],reqs:["步行速度≥1.2m/s","跌倒后3秒内自主起身","单臂最小负载5kg","MTBF≥2000小时"]},
+    {id:"s9",number:"国标立项",name:"人形机器人伦理基本要求",status:"已立项",level:"建议",types:["humanoid"],reqs:["以人为本原则","公平公正原则","透明可释原则","安全可控原则","尊重隐私原则"]},
+    {id:"s10",number:"国标立项",name:"人形机器人智能化能力评价方法",status:"已立项",level:"建议",types:["humanoid"],reqs:["G1-G5五个智能等级","感知/决策/执行能力量化","统一评测指标体系"]},
+    {id:"s11",number:"标准体系2026版",name:"人形机器人与具身智能标准体系",status:"已发布",level:"参考",types:["humanoid","service","industrial","special"],reqs:["基础共性模块","类脑与智算模块","肢体与部组件模块","整机与系统模块","应用模块","安全伦理模块"]}
+  ],
+  hangzhouArticles: [
+    {article:"第六条",title:"监管分工",level:"必须",content:"市市场监督管理部门负责质量安全监督、标准化、检验检测"},
+    {article:"第四十二条",title:"法规遵守",level:"必须",content:"遵守相关法律法规，执行相关强制性技术标准"},
+    {article:"第四十三条",title:"禁止行为",level:"必须",content:"禁止危害安全/侵害隐私/垄断/不正当竞争"},
+    {article:"第四十四条",title:"科技伦理",level:"必须",content:"以人为本、公平公正、透明可释、安全可控、尊重隐私"},
+    {article:"第四十五条",title:"数据安全",level:"必须",content:"全流程数据安全管理与个人信息保护制度"},
+    {article:"第四十七条",title:"市场准入",level:"必须",content:"涉及市场准入应开展必要性、安全性、有效性评估"},
+    {article:"第二十三条",title:"中试与测试",level:"建议",content:"支持建设应用中试平台，提供性能测试、安全评估等服务"},
+    {article:"第二十四条",title:"检测认证",level:"建议",content:"支持建设检测检验平台，推动检测结果互认"},
+    {article:"第四十六条",title:"编码管理",level:"建议",content:"鼓励建立产品追溯系统，记录全生命周期信息"},
+    {article:"第四十八条",title:"沙盒监管",level:"建议",content:"探索分级分类监管，沙盒监管等包容审慎模式"}
+  ],
+  riskMatrix: {
+    "humanoid_industrial_mfg":{level:"PL c/d",risks:["机械臂碰撞","电气危险","控制失效","协作区域人机冲突"]},
+    "humanoid_home_service":{level:"PL d/e",risks:["人机碰撞","隐私数据泄露","电池热失控","儿童误操作"]},
+    "humanoid_medical_care":{level:"PL d/e",risks:["患者接触安全","数据隐私","操作精度","故障应急"]},
+    "humanoid_public_service":{level:"PL d/e",risks:["人群碰撞","隐私采集","导航失控","紧急制动"]},
+    "humanoid_emergency_rescue":{level:"PL d/e",risks:["环境危险","通信中断","远程操控失效","防护不足"]},
+    "humanoid_power_inspection":{level:"PL d/e",risks:["高压电场","电磁干扰","绝缘失效","高空坠落"]},
+    "service_home_service":{level:"PL d/e",risks:["人机碰撞","隐私泄露","电池安全","儿童误操作"]},
+    "service_medical_care":{level:"PL d/e",risks:["患者安全","数据隐私","操作精度","消毒兼容"]},
+    "service_public_service":{level:"PL d/e",risks:["人群碰撞","隐私采集","导航失控","紧急制动"]},
+    "industrial_industrial_mfg":{level:"PL c/d",risks:["机械碰撞","电气安全","控制失效","信息安全"]},
+    "special_emergency_rescue":{level:"PL d/e",risks:["环境危险","通信中断","远程操控失效","防护不足"]},
+    "special_power_inspection":{level:"PL d/e",risks:["高压电场","电磁干扰","绝缘失效","高空坠落"]}
+  }
+};
+
+// ===== 状态 =====
+let formData = {robotType:"",scenarios:[],collab:false,personalInfo:false,market:"domestic"};
+let currentStep = 1;
+
+// ===== 页面切换 =====
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  const navEl = document.getElementById('nav-'+name);
+  if(navEl) navEl.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ===== 向导逻辑 =====
+function initWizard() {
+  // Render robot types
+  const grid = document.getElementById('robot-type-grid');
+  grid.innerHTML = KB.robotTypes.map(r => `
+    <div class="card option-card" onclick="selectRobot('${r.id}',this)">
+      <span class="icon">${r.icon}</span>
+      <div><h4>${r.name}</h4><p>${r.desc}</p></div>
+      <div class="check"></div>
+    </div>
+  `).join('');
+}
+
+function selectRobot(id, el) {
+  formData.robotType = id;
+  document.querySelectorAll('#robot-type-grid .option-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  el.querySelector('.check').innerHTML = '✓';
+  document.querySelectorAll('#robot-type-grid .option-card').forEach(c => { if(c!==el) c.querySelector('.check').innerHTML=''; });
+  updateNav();
+  // Update available scenarios for step 2
+  renderScenarios();
+}
+
+function renderScenarios() {
+  const grid = document.getElementById('scenario-grid');
+  const filtered = KB.scenarios.filter(s => s.types.includes(formData.robotType));
+  grid.innerHTML = filtered.map(s => `
+    <div class="card option-card ${formData.scenarios.includes(s.id)?'selected':''}" onclick="toggleScenario('${s.id}',this)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:24px">${s.icon}</span>
+        <span style="font-weight:600">${s.name}</span>
+      </div>
+      <span class="tag ${s.risk==='极高'?'tag-must':s.risk==='高'?'tag-should':'tag-optional'}">风险：${s.risk}</span>
+    </div>
+  `).join('');
+}
+
+function toggleScenario(id, el) {
+  const idx = formData.scenarios.indexOf(id);
+  if(idx>=0) { formData.scenarios.splice(idx,1); el.classList.remove('selected'); }
+  else { formData.scenarios.push(id); el.classList.add('selected'); }
+  updateNav();
+}
+
+function setRadio(field, val, el) {
+  formData[field] = val;
+  const group = el.parentElement;
+  group.querySelectorAll('.radio-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function updateStepIndicator() {
+  for(let i=1;i<=3;i++) {
+    const dot = document.getElementById('sd-'+i);
+    const item = document.getElementById('si-'+i);
+    dot.className = 'step-dot' + (i<currentStep?' done':'') + (i===currentStep?' active':'');
+    dot.innerHTML = i<currentStep ? '✓' : i;
+    item.className = 'step-item' + (i===currentStep?' active':'');
+    if(i<3) {
+      const line = document.getElementById('sl-'+i);
+      line.className = 'step-line' + (i<currentStep?' done':'');
+    }
+  }
+  document.getElementById('progress-fill').style.width = (currentStep/3*100)+'%';
+}
+
+function updateNav() {
+  document.getElementById('btn-back').disabled = currentStep===1;
+  let canNext = false;
+  if(currentStep===1) canNext = !!formData.robotType;
+  else if(currentStep===2) canNext = formData.scenarios.length>0;
+  else canNext = true;
+  document.getElementById('btn-next').disabled = !canNext;
+  document.getElementById('btn-next').textContent = currentStep===3 ? '生成报告 →' : '下一步 →';
+}
+
+function nextStep() {
+  if(currentStep<3) {
+    document.getElementById('step-'+currentStep).style.display='none';
+    currentStep++;
+    document.getElementById('step-'+currentStep).style.display='';
+    document.getElementById('step-'+currentStep).classList.add('fade-in');
+    updateStepIndicator();
+    updateNav();
+  } else {
+    generateAndShowReport();
+  }
+}
+
+function prevStep() {
+  if(currentStep>1) {
+    document.getElementById('step-'+currentStep).style.display='none';
+    currentStep--;
+    document.getElementById('step-'+currentStep).style.display='';
+    updateStepIndicator();
+    updateNav();
+  }
+}
+
+// ===== 报告生成 =====
+function generateAndShowReport() {
+  const report = generateReport();
+  renderReport(report);
+  showPage('report');
+}
+
+function generateReport() {
+  const {robotType, scenarios, collab, personalInfo, market} = formData;
+  
+  // 1. 匹配适用标准
+  const applicable = KB.standards.filter(s => s.types.includes(robotType));
+  const must = applicable.filter(s=>s.level==='必须');
+  const should = applicable.filter(s=>s.level==='建议');
+  const optional = applicable.filter(s=>s.level==='参考');
+  
+  // 2. 杭州条例
+  const hzMust = KB.hangzhouArticles.filter(a=>a.level==='必须');
+  const hzShould = KB.hangzhouArticles.filter(a=>a.level==='建议');
+  
+  // 3. 风险评估
+  let allRisks = [];
+  let riskLevel = '';
+  scenarios.forEach(sc => {
+    const key = robotType+'_'+sc;
+    if(KB.riskMatrix[key]) {
+      allRisks = allRisks.concat(KB.riskMatrix[key].risks);
+      if(KB.riskMatrix[key].level > riskLevel) riskLevel = KB.riskMatrix[key].level;
+    }
+  });
+  if(!riskLevel) {
+    const firstKey = robotType+'_'+scenarios[0];
+    if(KB.riskMatrix[firstKey]) {
+      allRisks = KB.riskMatrix[firstKey].risks;
+      riskLevel = KB.riskMatrix[firstKey].level;
+    }
+  }
+  allRisks = [...new Set(allRisks)];
+  
+  // 补充风险
+  if(collab && !allRisks.includes('人机协作安全')) allRisks.push('人机协作安全');
+  if(personalInfo && !allRisks.includes('个人信息泄露')) allRisks.push('个人信息泄露');
+  
+  // 4. 行动指南
+  const actions = [];
+  let priority = 1;
+  must.forEach(s => {
+    actions.push({priority:priority++, title:'满足 '+s.number, description:s.name+' — '+s.reqs[0], type:'必须'});
+  });
+  hzMust.forEach(a => {
+    actions.push({priority:priority++, title:'杭州条例 '+a.article, description:a.title+'：'+a.content, type:'必须'});
+  });
+  if(personalInfo) {
+    actions.push({priority:priority++, title:'建立数据安全制度', description:'部署数据加密、访问控制与审计日志系统', type:'必须'});
+  }
+  if(collab) {
+    actions.push({priority:priority++, title:'人机协作安全评估', description:'完成协作区域风险评估，配置安全速度监控与功率限制', type:'必须'});
+  }
+  should.forEach(s => {
+    actions.push({priority:priority++, title:'参考 '+s.number, description:s.name, type:'建议'});
+  });
+  if(market==='export') {
+    actions.push({priority:priority++, title:'出口合规评估', description:'评估目标市场法规要求（如CE、FCC等认证）', type:'建议'});
+  }
+  
+  return {
+    robotType, scenarios, collab, personalInfo, market,
+    must, should, optional,
+    hzMust, hzShould,
+    risks: allRisks, riskLevel,
+    actions
+  };
+}
+
+function renderReport(r) {
+  const robotName = KB.robotTypes.find(t=>t.id===r.robotType)?.name || r.robotType;
+  const scenarioNames = r.scenarios.map(id => KB.scenarios.find(s=>s.id===id)?.name || id).join('、');
+  const now = new Date().toLocaleString('zh-CN');
+  
+  function statusTag(s) {
+    if(s==='已发布'||s==='已实施') return '<span class="tag tag-implemented">'+s+'</span>';
+    if(s.includes('制定')||s.includes('征求意见')) return '<span class="tag tag-drafting">'+s+'</span>';
+    return '<span class="tag tag-planning">'+s+'</span>';
+  }
+  function levelTag(l) {
+    if(l==='必须') return '<span class="tag tag-must">必须</span>';
+    if(l==='建议') return '<span class="tag tag-should">建议</span>';
+    return '<span class="tag tag-reference">参考</span>';
+  }
+  function riskClass(l) {
+    if(l.includes('PL d')||l.includes('PL e')) return 'risk-high';
+    return 'risk-medium';
+  }
+
+  let html = `
+    <div class="report-header">
+      <h2>📡 合规检测报告</h2>
+      <p class="meta">生成时间：${now}</p>
+      <div class="report-meta">
+        <div><span class="label">机器人类型：</span><span class="value">${robotName}</span></div>
+        <div><span class="label">应用场景：</span><span class="value">${scenarioNames}</span></div>
+        <div><span class="label">人机协作：</span><span class="value">${r.collab?'是':'否'}</span></div>
+        <div><span class="label">个人信息采集：</span><span class="value">${r.personalInfo?'是':'否'}</span></div>
+        <div><span class="label">目标市场：</span><span class="value">${r.market==='domestic'?'仅国内':'含出口'}</span></div>
+      </div>
+    </div>
+
+    <div class="report-actions no-print">
+      <button class="btn btn-primary btn-sm" onclick="window.print()">🖨️ 打印报告</button>
+      <button class="btn btn-secondary btn-sm" onclick="showPage('wizard')">← 重新检测</button>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span class="icon">📜</span> 适用国家标准</div>`;
+  
+  // 必须
+  if(r.must.length) {
+    html += `<div class="standards-group"><h4>🔴 必须合规 (${r.must.length})</h4>`;
+    r.must.forEach(s => {
+      html += `<div class="card standard-item" style="border-left-color:#ea4335">
+        <div class="std-header">${statusTag(s.status)} <span class="std-number">${s.number}</span> <span class="std-name">${s.name}</span></div>
+        <ul class="std-reqs">${s.reqs.map(r=>'<li>'+r+'</li>').join('')}</ul>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  if(r.should.length) {
+    html += `<div class="standards-group"><h4>🟡 建议遵循 (${r.should.length})</h4>`;
+    r.should.forEach(s => {
+      html += `<div class="card standard-item" style="border-left-color:#fbbc04">
+        <div class="std-header">${statusTag(s.status)} <span class="std-number">${s.number}</span> <span class="std-name">${s.name}</span></div>
+        <ul class="std-reqs">${s.reqs.map(r=>'<li>'+r+'</li>').join('')}</ul>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  if(r.optional.length) {
+    html += `<div class="standards-group"><h4>🟢 参考 (${r.optional.length})</h4>`;
+    r.optional.forEach(s => {
+      html += `<div class="card standard-item" style="border-left-color:#34a853">
+        <div class="std-header">${statusTag(s.status)} <span class="std-number">${s.number}</span> <span class="std-name">${s.name}</span></div>
+        <ul class="std-reqs">${s.reqs.map(r=>'<li>'+r+'</li>').join('')}</ul>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // 杭州条例
+  html += `</div><div class="section">
+    <div class="section-title"><span class="icon">🏛️</span> 杭州具身智能条例</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px">`;
+  [...r.hzMust,...r.hzShould].forEach(a => {
+    html += `<div class="card" style="padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+        <span style="font-size:12px;color:var(--text-dim)">${a.article}</span>
+        ${levelTag(a.level)}
+      </div>
+      <h4 style="font-size:14px;margin-bottom:4px">${a.title}</h4>
+      <p style="font-size:13px;color:var(--text-secondary)">${a.content}</p>
+    </div>`;
+  });
+  html += `</div></div>`;
+
+  // 风险评估
+  html += `<div class="section">
+    <div class="section-title"><span class="icon">⚠️</span> 风险评估</div>
+    <div class="card risk-card">
+      <div class="risk-level">
+        <span style="color:var(--text-secondary)">综合风险等级：</span>
+        <span class="risk-badge ${riskClass(r.riskLevel)}">${r.riskLevel || '待评估'}</span>
+      </div>
+      <h4 style="font-size:14px;margin-bottom:10px">潜在风险点：</h4>
+      <div class="risk-tags">${r.risks.map(r=>'<span class="risk-tag">'+r+'</span>').join('')}</div>
+    </div>
+  </div>`;
+
+  // 行动指南
+  html += `<div class="section">
+    <div class="section-title"><span class="icon">📋</span> 行动指南</div>`;
+  r.actions.forEach(a => {
+    const borderColor = a.type==='必须' ? '#ea4335' : '#fbbc04';
+    html += `<div class="action-item" style="border-left-color:${borderColor}">
+      <div class="action-priority">${a.priority}</div>
+      <div>
+        <h4>${a.title} ${levelTag(a.type)}</h4>
+        <p>${a.description}</p>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  // 免责声明
+  html += `<div class="disclaimer">
+    <h4>⚠️ 免责声明</h4>
+    <p>本报告由合规雷达自动生成，仅供参考，不构成法律意见。实际合规情况请咨询专业律师或合规顾问。法规标准可能随时更新，请在实际应用中以最新官方版本为准。</p>
+  </div>`;
+
+  document.getElementById('report-content').innerHTML = html;
+}
+
+// ===== 初始化 =====
+initWizard();
+</script>
+</body>
+</html>
